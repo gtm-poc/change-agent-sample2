@@ -48,6 +48,12 @@ public interface SpringDataOwnerRepository extends OwnerRepository, Repository<O
 
     @Override
     @Query(
+        value = "SELECT owner FROM Owner owner WHERE LOWER(owner.city) = LOWER(:city)",
+        countQuery = "SELECT COUNT(owner) FROM Owner owner WHERE LOWER(owner.city) = LOWER(:city)")
+    Page<Owner> findByCity(@Param("city") String city, Pageable pageable);
+
+    @Override
+    @Query(
         value = "SELECT owner FROM Owner owner",
         countQuery = "SELECT COUNT(owner) FROM Owner owner")
     Page<Owner> findAll(Pageable pageable);

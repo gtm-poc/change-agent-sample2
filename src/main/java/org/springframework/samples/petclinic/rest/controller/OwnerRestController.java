@@ -44,7 +44,9 @@ import org.springframework.samples.petclinic.rest.dto.VisitFieldsDto;
 import org.springframework.samples.petclinic.service.ClinicService;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.CrossOrigin;
+import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.context.request.NativeWebRequest;
 import org.springframework.web.util.UriComponentsBuilder;
@@ -105,6 +107,23 @@ public class OwnerRestController implements OwnersApi, V2Api {
         int pageSize = size == null ? 20 : size;
         Page<Owner> owners = this.clinicService.findOwners(
             lastName,
+            PageRequest.of(pageNumber, pageSize, Sort.by("id")));
+        return new ResponseEntity<>(ownerMapper.toOwnerPageDto(owners), HttpStatus.OK);
+    }
+
+    @PreAuthorize("hasRole(@roles.OWNER_ADMIN)")
+    @GetMapping("/owners/bycity")
+    public ResponseEntity<OwnerPageDto> findOwnersByCity(
+            @RequestParam(required = true) String city,
+            @RequestParam(required = false) Integer page,
+            @RequestParam(required = false) Integer size) {
+        if (city == null || city.trim().isEmpty()) {
+            return new ResponseEntity<>(HttpStatus.BAD_REQUEST);
+        }
+        int pageNumber = page == null ? 0 : page;
+        int pageSize = size == null ? 20 : size;
+        Page<Owner> owners = this.clinicService.findOwnersByCity(
+            city,
             PageRequest.of(pageNumber, pageSize, Sort.by("id")));
         return new ResponseEntity<>(ownerMapper.toOwnerPageDto(owners), HttpStatus.OK);
     }

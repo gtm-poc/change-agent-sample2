@@ -111,6 +111,26 @@ public class JdbcOwnerRepositoryImpl implements OwnerRepository {
         return new PageImpl<>(owners, pageable, total == null ? 0 : total);
     }
 
+    @Override
+    public Page<Owner> findByCity(String city, Pageable pageable) throws DataAccessException {
+        Map<String, Object> params = new HashMap<>();
+        params.put("city", city);
+        params.put("size", pageable.getPageSize());
+        params.put("offset", pageable.getOffset());
+        List<Owner> owners = this.namedParameterJdbcTemplate.query(
+            "SELECT id, first_name, last_name, address, city, telephone FROM owners WHERE LOWER(city) = LOWER(:city) ORDER BY id LIMIT :size OFFSET :offset",
+            params,
+            BeanPropertyRowMapper.newInstance(Owner.class)
+        );
+        loadOwnersPetsAndVisits(owners);
+        Long total = this.namedParameterJdbcTemplate.queryForObject(
+            "SELECT COUNT(*) FROM owners WHERE LOWER(city) = LOWER(:city)",
+            params,
+            Long.class
+        );
+        return new PageImpl<>(owners, pageable, total == null ? 0 : total);
+    }
+
     /**
      * Loads the {@link Owner} with the supplied <code>id</code>; also loads the {@link Pet Pets} and {@link Visit Visits}
      * for the corresponding owner, if not already loaded.
@@ -180,17 +200,17 @@ public class JdbcOwnerRepositoryImpl implements OwnerRepository {
         }
     }
 
-	@Override
-	public Collection<Owner> findAll() throws DataAccessException {
-		List<Owner> owners = this.namedParameterJdbcTemplate.query(
-	            "SELECT id, first_name, last_name, address, city, telephone FROM owners",
-	            new HashMap<String, Object>(),
-	            BeanPropertyRowMapper.newInstance(Owner.class));
-		for (Owner owner : owners) {
+    @Override
+    public Collection<Owner> findAll() throws DataAccessException {
+        List<Owner> owners = this.namedParameterJdbcTemplate.query(
+            "SELECT id, first_name, last_name, address, city, telephone FROM owners",
+            new HashMap<String, Object>(),
+            BeanPropertyRowMapper.newInstance(Owner.class));
+        for (Owner owner : owners) {
             loadPetsAndVisits(owner);
         }
-	    return owners;
-	}
+        return owners;
+    }
 
     @Override
     public Page<Owner> findAll(Pageable pageable) throws DataAccessException {
@@ -210,27 +230,27 @@ public class JdbcOwnerRepositoryImpl implements OwnerRepository {
         return new PageImpl<>(owners, pageable, total == null ? 0 : total);
     }
 
-	@Override
-	@Transactional
-	public void delete(Owner owner) throws DataAccessException {
-		Map<String, Object> ownerParams = new HashMap<>();
-		ownerParams.put("id", owner.getId());
+    @Override
+    @Transactional
+    public void delete(Owner owner) throws DataAccessException {
+        Map<String, Object> ownerParams = new HashMap<>();
+        ownerParams.put("id", owner.getId());
         List<Pet> pets = owner.getPets();
         // cascade delete pets
         for (Pet pet : pets){
-        	Map<String, Object> petParams = new HashMap<>();
-        	petParams.put("id", pet.getId());
-        	// cascade delete visits
-        	List<Visit> visits = pet.getVisits();
+            Map<String, Object> petParams = new HashMap<>();
+            petParams.put("id", pet.getId());
+            // cascade delete visits
+            List<Visit> visits = pet.getVisits();
             for (Visit visit : visits){
-            	Map<String, Object> visitParams = new HashMap<>();
-            	visitParams.put("id", visit.getId());
-            	this.namedParameterJdbcTemplate.update("DELETE FROM visits WHERE id=:id", visitParams);
+                Map<String, Object> visitParams = new HashMap<>();
+                visitParams.put("id", visit.getId());
+                this.namedParameterJdbcTemplate.update("DELETE FROM visits WHERE id=:id", visitParams);
             }
             this.namedParameterJdbcTemplate.update("DELETE FROM pets WHERE id=:id", petParams);
         }
         this.namedParameterJdbcTemplate.update("DELETE FROM owners WHERE id=:id", ownerParams);
-	}
+    }
 
 
 }

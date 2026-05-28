@@ -132,6 +132,12 @@ public class ClinicServiceImpl implements ClinicService {
     }
 
     @Override
+    @Transactional(readOnly = true)
+    public Page<Owner> findOwnersByCity(String city, Pageable pageable) throws DataAccessException {
+        return ownerRepository.findByCity(city, pageable);
+    }
+
+    @Override
     @Transactional
     public void deleteOwner(Owner owner) throws DataAccessException {
         ownerRepository.delete(owner);
