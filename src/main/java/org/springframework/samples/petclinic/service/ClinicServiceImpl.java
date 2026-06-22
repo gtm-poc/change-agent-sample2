@@ -199,7 +199,10 @@ public class ClinicServiceImpl implements ClinicService {
 
     @Override
     @Transactional(readOnly = true)
-    public Pet findPetById(int id) throws DataAccessException {
+    public Pet findPetById(Integer id) throws DataAccessException {
+        if (id == null) {
+            return null;
+        }
         return findEntityById(() -> petRepository.findById(id));
     }
 
