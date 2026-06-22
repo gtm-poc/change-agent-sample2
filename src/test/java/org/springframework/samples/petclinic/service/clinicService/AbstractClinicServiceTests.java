@@ -33,6 +33,7 @@ import java.util.Set;
 import java.util.stream.Collectors;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatCode;
 
 /**
  * <p> Base class for {@link ClinicService} integration tests. </p> <p> Subclasses should specify Spring context
@@ -522,6 +523,39 @@ abstract class AbstractClinicServiceTests {
                     actual -> actual.getName().equals(expected.getName())
                     && actual.getId().equals(expected.getId()))).isTrue();
         }
+    }
+
+    // -----------------------------------------------------------------------
+    // Acceptance criteria: findPetById(null) must not throw NullPointerException
+    // and must return null gracefully (consistent with the not-found pattern).
+    // NOTE: This test requires the method signature to be changed from
+    // findPetById(int id) to findPetById(Integer id) so that null can be passed.
+    // -----------------------------------------------------------------------
+
+    @Test
+    void shouldHandleNullPetIdGracefully() {
+        // when a null id is passed, no NullPointerException should be thrown
+        assertThatCode(() -> {
+            Pet result = this.clinicService.findPetById((Integer) null);
+            // the method must return null (consistent with not-found handling)
+            assertThat(result).isNull();
+        }).doesNotThrowAnyException();
+    }
+
+    @Test
+    void shouldReturnNullForNullPetId() {
+        // direct assertion: findPetById(null) returns null, not an exception
+        Pet result = this.clinicService.findPetById((Integer) null);
+        assertThat(result).isNull();
+    }
+
+    @Test
+    void shouldReturnCorrectPetForValidIdAfterNullCheck() {
+        // existing behaviour for a known valid id must remain unchanged
+        // even after the null-guard is added to the method
+        Pet pet = this.clinicService.findPetById(7);
+        assertThat(pet).isNotNull();
+        assertThat(pet.getName()).startsWith("Samantha");
     }
 
     void clearCache() {}
